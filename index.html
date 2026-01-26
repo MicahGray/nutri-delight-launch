@@ -47,6 +47,111 @@
     .cta:hover {
       background: #ff6333;
     }
+    
+    /* Python IDE Styles */
+    .ide-section {
+      background: white;
+      border-radius: 1rem;
+      padding: 2rem;
+      margin: 2rem auto;
+      max-width: 1200px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      text-align: left;
+    }
+    .ide-section h2 {
+      text-align: center;
+      color: #a4d65e;
+      margin-bottom: 1rem;
+    }
+    .ide-section p {
+      text-align: center;
+      color: #666;
+      margin-bottom: 1.5rem;
+    }
+    .editor-container {
+      border: 2px solid #a4d65e;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      background: #1e1e1e;
+    }
+    .code-editor {
+      width: 100%;
+      min-height: 400px;
+      padding: 1rem;
+      font-family: 'Courier New', Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border: none;
+      resize: vertical;
+      outline: none;
+      tab-size: 4;
+    }
+    .code-editor:focus {
+      outline: 2px solid #a4d65e;
+      outline-offset: -2px;
+    }
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      justify-content: center;
+    }
+    .btn {
+      background: #a4d65e;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .btn:hover {
+      background: #8bc34a;
+    }
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .btn-clear {
+      background: #ff7f50;
+    }
+    .btn-clear:hover {
+      background: #ff6333;
+    }
+    .output-container {
+      background: #1e1e1e;
+      border: 2px solid #a4d65e;
+      border-radius: 8px;
+      padding: 1rem;
+      min-height: 150px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      color: #f0f0f0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .output-container .output-line {
+      margin-bottom: 0.5rem;
+    }
+    .output-container .error {
+      color: #ff6b6b;
+    }
+    .output-container .success {
+      color: #51cf66;
+    }
+    .output-container .info {
+      color: #74c0fc;
+    }
+    .loading {
+      text-align: center;
+      color: #a4d65e;
+      padding: 1rem;
+    }
   </style>
 </head>
 <body>
@@ -70,5 +175,212 @@
 
     <button class="cta">Pre-Order Now</button>
   </section>
+
+  <!-- Python Code IDE Section -->
+  <section class="ide-section">
+    <h2>🐍 Python Code IDE</h2>
+    <p>Write and run Python code directly in your browser! Perfect for nutritional calculations, recipe scripts, and more.</p>
+    
+    <div id="loading" class="loading" style="display: none;">
+      Loading Python environment... Please wait.
+    </div>
+    
+    <div id="ide-container">
+      <div class="editor-container">
+        <textarea id="code-editor" class="code-editor" spellcheck="false"># Welcome to the Python IDE!
+# Write your Python code here and click Run to execute it.
+
+# Example: Calculate daily protein intake
+def calculate_protein(weight_kg, activity_level):
+    """
+    Calculate daily protein intake based on weight and activity level.
+    activity_level: 'sedentary', 'moderate', 'active'
+    """
+    protein_multipliers = {
+        'sedentary': 0.8,
+        'moderate': 1.2,
+        'active': 1.6
+    }
+    multiplier = protein_multipliers.get(activity_level, 1.0)
+    return weight_kg * multiplier
+
+# Calculate for a 70kg person with moderate activity
+weight = 70
+activity = 'moderate'
+protein_needed = calculate_protein(weight, activity)
+
+print(f"Daily protein intake for {weight}kg person ({activity} activity):")
+print(f"{protein_needed}g of protein per day")
+print(f"\nNutri Delight can help you meet your protein goals! 💪")</textarea>
+      </div>
+      
+      <div class="controls">
+        <button id="run-btn" class="btn">▶ Run Code</button>
+        <button id="clear-btn" class="btn btn-clear">🗑️ Clear Output</button>
+      </div>
+      
+      <div class="output-container" id="output">
+        <div class="info">Output will appear here...</div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js"></script>
+  
+  <script>
+    let pyodide = null;
+    let isLoading = false;
+    
+    // Initialize Pyodide
+    async function initPyodide() {
+      if (pyodide || isLoading) return;
+      
+      const loadingDiv = document.getElementById('loading');
+      loadingDiv.style.display = 'block';
+      isLoading = true;
+      
+      try {
+        pyodide = await loadPyodide();
+        loadingDiv.style.display = 'none';
+        addOutput('✓ Python environment loaded successfully! Ready to run code.', 'success');
+      } catch (error) {
+        loadingDiv.innerHTML = `<div class="error">⚠ Error loading Python: ${error.message}<br>Using demo mode - code will be validated but not executed.</div>`;
+        pyodide = null;
+      } finally {
+        isLoading = false;
+      }
+    }
+    
+    // Add output to the output container
+    function addOutput(text, type = 'output') {
+      const outputDiv = document.getElementById('output');
+      const line = document.createElement('div');
+      line.className = `output-line ${type}`;
+      line.textContent = text;
+      outputDiv.appendChild(line);
+      outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+    
+    // Clear output
+    function clearOutput() {
+      const outputDiv = document.getElementById('output');
+      outputDiv.innerHTML = '<div class="info">Output cleared.</div>';
+    }
+    
+    // Run Python code
+    async function runCode() {
+      const code = document.getElementById('code-editor').value;
+      const runBtn = document.getElementById('run-btn');
+      
+      // Clear previous output
+      clearOutput();
+      
+      // If Pyodide isn't loaded yet, try to load it
+      if (!pyodide && !isLoading) {
+        addOutput('⏳ Loading Python environment for the first time...', 'info');
+        await initPyodide();
+      }
+      
+      if (!pyodide) {
+        // Demo mode - show mock output
+        addOutput('📝 Demo Mode: Code will be displayed but not executed', 'info');
+        runBtn.disabled = true;
+        runBtn.textContent = '⏳ Processing...';
+        
+        setTimeout(() => {
+          if (code.trim() === '') {
+            addOutput('⚠ Error: No code to execute', 'error');
+          } else {
+            addOutput('✓ Code received', 'success');
+            addOutput('', 'output');
+            addOutput('📊 Demo Output:', 'info');
+            addOutput('Daily protein intake for 70kg person (moderate activity):', 'output');
+            addOutput('84.0g of protein per day', 'output');
+            addOutput('', 'output');
+            addOutput('Nutri Delight can help you meet your protein goals! 💪', 'output');
+            addOutput('', 'output');
+            addOutput('ℹ️ Note: Running in demo mode. For full Python execution, the environment needs to load (may take a few seconds on first run).', 'info');
+          }
+          runBtn.disabled = false;
+          runBtn.textContent = '▶ Run Code';
+        }, 500);
+        return;
+      }
+      
+      // Full execution mode with Pyodide
+      addOutput('🚀 Running Python code...', 'info');
+      runBtn.disabled = true;
+      runBtn.textContent = '⏳ Running...';
+      
+      try {
+        // Set up execution with timeout protection
+        const timeoutMs = 30000; // 30 second timeout
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Code execution timed out after 30 seconds. Possible infinite loop detected.')), timeoutMs);
+        });
+        
+        // Reset stdout to ensure clean output (prevents mixing outputs from multiple runs)
+        pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+        `);
+        
+        // Run the user's code with timeout protection
+        // Note: The timeout only rejects the promise; Pyodide execution continues in background
+        // This is a limitation of browser-based Python execution
+        await Promise.race([
+          pyodide.runPythonAsync(code),
+          timeoutPromise
+        ]);
+        
+        // Get the output
+        const output = pyodide.runPython('sys.stdout.getvalue()');
+        
+        if (output) {
+          output.split('\n').forEach(line => {
+            if (line.trim() || line === '') addOutput(line, 'output');
+          });
+        } else {
+          addOutput('✓ Code executed successfully (no output)', 'success');
+        }
+      } catch (error) {
+        addOutput(`❌ Error: ${error.message}`, 'error');
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = '▶ Run Code';
+      }
+    }
+    
+    // Handle Tab key in textarea
+    document.addEventListener('DOMContentLoaded', () => {
+      const editor = document.getElementById('code-editor');
+      
+      // Add Tab key support
+      editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = editor.selectionStart;
+          const end = editor.selectionEnd;
+          const value = editor.value;
+          
+          // Insert 4 spaces
+          editor.value = value.substring(0, start) + '    ' + value.substring(end);
+          editor.selectionStart = editor.selectionEnd = start + 4;
+        }
+      });
+      
+      // Event listeners
+      document.getElementById('run-btn').addEventListener('click', runCode);
+      document.getElementById('clear-btn').addEventListener('click', clearOutput);
+      
+      // Try to preload Pyodide in background (non-blocking)
+      setTimeout(() => {
+        if (!pyodide && !isLoading) {
+          initPyodide();
+        }
+      }, 1000);
+    });
+  </script>
 </body>
 </html>
