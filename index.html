@@ -282,35 +282,27 @@ print(f"\nNutri Delight can help you meet your protein goals! 💪")</textarea>
       }
       
       if (!pyodide) {
-        // Demo mode - validate syntax and show mock output
-        addOutput('📝 Demo Mode: Validating Python syntax...', 'info');
+        // Demo mode - show mock output
+        addOutput('📝 Demo Mode: Code will be displayed but not executed', 'info');
         runBtn.disabled = true;
-        runBtn.textContent = '⏳ Validating...';
+        runBtn.textContent = '⏳ Processing...';
         
         setTimeout(() => {
-          try {
-            // Basic Python syntax validation
-            if (code.trim() === '') {
-              addOutput('⚠ Error: No code to execute', 'error');
-            } else if (code.includes('def ') || code.includes('print(') || code.includes('=')) {
-              addOutput('✓ Syntax validation passed', 'success');
-              addOutput('', 'output');
-              addOutput('📊 Demo Output:', 'info');
-              addOutput('Daily protein intake for 70kg person (moderate activity):', 'output');
-              addOutput('84.0g of protein per day', 'output');
-              addOutput('', 'output');
-              addOutput('Nutri Delight can help you meet your protein goals! 💪', 'output');
-              addOutput('', 'output');
-              addOutput('ℹ️ Note: Running in demo mode. For full Python execution, the environment needs to load (may take a few seconds on first run).', 'info');
-            } else {
-              addOutput('⚠ Code appears to have syntax issues', 'error');
-            }
-          } catch (e) {
-            addOutput(`⚠ Validation error: ${e.message}`, 'error');
-          } finally {
-            runBtn.disabled = false;
-            runBtn.textContent = '▶ Run Code';
+          if (code.trim() === '') {
+            addOutput('⚠ Error: No code to execute', 'error');
+          } else {
+            addOutput('✓ Code received', 'success');
+            addOutput('', 'output');
+            addOutput('📊 Demo Output:', 'info');
+            addOutput('Daily protein intake for 70kg person (moderate activity):', 'output');
+            addOutput('84.0g of protein per day', 'output');
+            addOutput('', 'output');
+            addOutput('Nutri Delight can help you meet your protein goals! 💪', 'output');
+            addOutput('', 'output');
+            addOutput('ℹ️ Note: Running in demo mode. For full Python execution, the environment needs to load (may take a few seconds on first run).', 'info');
           }
+          runBtn.disabled = false;
+          runBtn.textContent = '▶ Run Code';
         }, 500);
         return;
       }
@@ -321,6 +313,12 @@ print(f"\nNutri Delight can help you meet your protein goals! 💪")</textarea>
       runBtn.textContent = '⏳ Running...';
       
       try {
+        // Set up execution with timeout protection
+        const timeoutMs = 30000; // 30 second timeout
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Code execution timed out after 30 seconds. Possible infinite loop detected.')), timeoutMs);
+        });
+        
         // Redirect stdout to capture print statements
         pyodide.runPython(`
 import sys
@@ -328,8 +326,11 @@ from io import StringIO
 sys.stdout = StringIO()
         `);
         
-        // Run the user's code
-        await pyodide.runPythonAsync(code);
+        // Run the user's code with timeout protection
+        await Promise.race([
+          pyodide.runPythonAsync(code),
+          timeoutPromise
+        ]);
         
         // Get the output
         const output = pyodide.runPython('sys.stdout.getvalue()');
