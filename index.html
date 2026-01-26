@@ -319,7 +319,7 @@ print(f"\nNutri Delight can help you meet your protein goals! 💪")</textarea>
           setTimeout(() => reject(new Error('Code execution timed out after 30 seconds. Possible infinite loop detected.')), timeoutMs);
         });
         
-        // Redirect stdout to capture print statements
+        // Reset stdout to ensure clean output (prevents mixing outputs from multiple runs)
         pyodide.runPython(`
 import sys
 from io import StringIO
@@ -327,6 +327,8 @@ sys.stdout = StringIO()
         `);
         
         // Run the user's code with timeout protection
+        // Note: The timeout only rejects the promise; Pyodide execution continues in background
+        // This is a limitation of browser-based Python execution
         await Promise.race([
           pyodide.runPythonAsync(code),
           timeoutPromise
